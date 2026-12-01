@@ -153,7 +153,11 @@ def grade(h):
     P = load('predictions_log.json', []); R = load('player_results.json', [])
     have_pl = {(r['date'], r['name']) for r in R}
     new_games = 0; new_rows = 0
-    for d in (today, today - dt.timedelta(days=1), today - dt.timedelta(days=2)):
+    days = [today, today - dt.timedelta(days=1), today - dt.timedelta(days=2)]
+    if os.environ.get('GRADE_FROM'):                      # one-off backfill: every day from that date through today
+        d0 = dt.date.fromisoformat(os.environ['GRADE_FROM'])
+        days = [d0 + dt.timedelta(days=i) for i in range((today - d0).days + 1)]
+    for d in days:
         try:
             sc = nhl_api.score(d)
         except Exception as e:

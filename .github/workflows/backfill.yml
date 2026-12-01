@@ -1,0 +1,33 @@
+name: nhl-v5-backfill
+# One-off: grade every final from GRADE_FROM through today into games_log.json. Runs when the trigger file changes.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/backfill-trigger.txt']
+permissions:
+  contents: write
+concurrency:
+  group: nhl-v5-backfill
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - name: Backfill
+        run: |
+          GRADE_FROM=$(head -1 .github/backfill-trigger.txt | tr -d '[:space:]')
+          echo "grading from $GRADE_FROM"
+          GRADE_FROM=$GRADE_FROM python auto/run.py grade
+      - name: Commit
+        run: |
+          git config user.name "nhl-v5-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A data docs
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "auto: backfill $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase -X theirs origin main || true
+          git push origin HEAD:main
