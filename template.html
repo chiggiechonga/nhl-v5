@@ -82,6 +82,7 @@ section[role=tabpanel]{display:flex;flex-direction:column;gap:28px}
 .mini .m{font-size:19px;font-weight:700;line-height:1.3}
 .mini .p{font-size:14px;font-weight:600;color:var(--up)}
 .thin{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--card2)}
+.rfc td,.rfc th{padding:4px 6px;text-align:right;font-weight:500}.rfc td:first-child{text-align:left}
 .thin i{display:block;height:100%;border-radius:3px}
 .live{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--down);text-transform:uppercase}
 .live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--down)}
@@ -521,8 +522,14 @@ $('#p-grade').innerHTML=`<div class="intro"><h1>Report card · ${esc(fmtD(DATA.g
       <details class="help"><summary>${ICON_Q}What's this?</summary><p>Lower is better. A coin flip scores 0.250${brier!=null?(brier<.25?', so this beat guessing.':', so this was worse than guessing.'):'.'}</p></details></div>
     ${kl?`<div class="card tile"><span class="k">$10 per game on Kalshi</span><span class="big">${money(kl.pnl)}</span><span class="dim" style="font-size:14px">${esc(fmtD(kl.date))}: ${kl.wins} of ${kl.bets} won · total ${money(kl.cum)}</span></div>`:''}
     <div class="card tile"><span class="k">Toward refit</span><span class="big">${DATA.n_games} / ${DATA.target}</span>
-      <div class="prog"><i style="width:${Math.min(100,DATA.n_games/DATA.target*100)}%"></i></div><span class="dim" style="font-size:14px">Refit ${esc(fmtD(DATA.refit||'2026-11-23'))}</span></div>
+      <div class="prog"><i style="width:${Math.min(100,DATA.n_games/DATA.target*100)}%"></i></div><span class="dim" style="font-size:14px">Refit done ${esc(fmtD(DATA.refit||'2026-11-30'))}</span></div>
   </div>
+  ${(()=>{const c=DATA.refit_cmp;if(!c||c.error||!c.rows)return'';const b=c.rows.before,a=c.rows.after;
+    const row=(k,f,d)=>`<tr><td>${k}</td><td>${f(b.all)}</td><td>${f(a.all)}</td><td>${b.after&&a.after?f(b.after)+' → '+f(a.after):'–'}</td></tr>`;
+    const ch=Object.entries(c.changed).map(([k,v])=>`${esc(k)} ${v[0]} → ${v[1]}`).join(', ');
+    return `<section class="sec"><h2 class="eyebrow">Refit ${esc(fmtD(c.date))} · before vs after</h2><div class="card list" style="padding:16px 18px"><p class="small" style="margin:0 0 10px">Changed: ${ch}. ${esc(c.note)} Same games replayed under both settings. “All games” were used to choose the change, so only the last column (games after the refit) is a fair test, and it fills in as games finish.</p>
+      <table class="rfc" style="width:100%;font-size:13px;border-collapse:collapse"><thead><tr><th style="text-align:left"></th><th>Before (all)</th><th>After (all)</th><th>Since refit, before → after</th></tr></thead><tbody>
+      ${row('Games',x=>x.n)}${row('Brier',x=>x.brier.toFixed(4))}${row('Log loss',x=>x.ll.toFixed(4))}${row('Goal total error',x=>x.tot_mae.toFixed(2))}${row('Shots error',x=>x.shot_mae.toFixed(2))}</tbody></table></div></section>`})()}
   <section class="sec">
     <div class="sechead"><h2 class="eyebrow">All ${T.length} games</h2>
       <div class="filters" role="group" aria-label="Filter games">

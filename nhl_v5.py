@@ -1,19 +1,25 @@
 """NHL model v5 — shot/xG-based Elo ratings, persistent log, Platt calibration, market benchmark.
 Everything is deterministic and re-runnable:  python nhl_v5.py replay | report
-Design rules: (1) log every projection and result, (2) do NOT retune parameters until the refit day,
+Design rules: (1) log every projection and result, (2) do NOT retune parameters outside a planned refit (last: 2026-11-30),
 (3) ratings update game-by-game (Elo style) on an xG proxy, never on goals alone.
 """
 import json, math, os, copy
 D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'data')
 L=lambda f:json.load(open(os.path.join(D,f)))
 PRI=L('priors_2025.json'); EARLY=L('early_aggregates_oct14.json')
-# ---------------- parameters (frozen until refit day Mon 2026-11-23) ----------------
+# ---------------- parameters (refit done 2026-11-30; see REFIT below) ----------------
 PARAMS=dict(KG=0.03,   # goal-rate rating step per game (Bayes-optimal ~0.03-0.04 at n~6)
-            KS=0.09,   # shot-rate rating step
+            KS=0.04,   # shot-rate rating step (was 0.09 before the 2026-11-30 refit)
             XG_SHOT_W=0.65,  # weight of shots*lg_sh% in the xG proxy (rest = actual goals)
             KEEP_G=0.65, KEEP_S=0.75,  # share of 2025-26 rating kept as prior
             HOME_G=0.09, HOME_S=0.55, B2B_S=0.98, SCALE=1.0,
             CAL_A=1.0, CAL_B=0.0)   # Platt calibration, identity until enough data
+# Values in force from Oct 15 to Nov 30 2026 (the first 323 games' worth of data was NOT used to pick these; they were set before the season).
+# Kept so the report card can replay the same games under both sets and show before vs after.
+PARAMS_V5_0=dict(PARAMS,KS=0.09)
+REFIT=dict(date='2026-11-30',games=323,changed={'KS':(0.09,0.04)},
+           note='Tested 11 parameters one at a time on 263 scored games. A change was accepted only if it improved paired log loss / error '
+                'with t<-2 AND helped in both halves of the season. Only KS (shot-rate step) passed; win-probability and goal-total settings unchanged.')
 LG_G=sum(v[0] for v in PRI.values())/len(PRI)/82
 LG_S=sum(v[2] for v in PRI.values())/len(PRI)          # sf already per game
 SHP=(sum(v[0] for v in PRI.values())/82)/sum(v[2] for v in PRI.values())   # league shooting %

@@ -75,7 +75,7 @@ def build(log=True, only=None):
     out = dict(summary=S, daily=daily, graded=graded, graded_date=last, games=gms, players=allp,
                market=[dict(x, over55=x.get('over55', _o55(x))) for x in market if x['date'] == slate['date']],
                lineups={t: lineups[t] for g in games for t in g if t in lineups},
-               slate_label=slate['label'], slate_note=slate.get('note', ''), n_games=len(rows), target=300, refit='2026-11-23',
+               slate_label=slate['label'], slate_note=slate.get('note', ''), n_games=len(rows), target=300, refit=m.REFIT['date'], refit_cmp=refit_compare(),
                player_cal=player_calibration(), health=health, kalshi_days=kdays, parlay_days=PD, parlay_types=PT,
                made=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='minutes'))
     os.makedirs(DOCS, exist_ok=True)
@@ -83,6 +83,25 @@ def build(log=True, only=None):
     t = open(os.path.join(ROOT, 'template.html')).read()
     open(os.path.join(DOCS, 'index.html'), 'w').write(t.replace('/*DATA*/null', json.dumps(out, default=float)))
     return out
+
+
+def refit_compare():
+    """Replay every graded game under the pre-refit and current parameters. Games on/before the refit date were
+    used to choose the change, so only games after it are out of sample; both are reported."""
+    try:
+        out = dict(date=m.REFIT['date'], changed=m.REFIT['changed'], note=m.REFIT['note'], rows={})
+        for name, P in (('before', m.PARAMS_V5_0), ('after', m.PARAMS)):
+            _, rr = m.replay(P)
+            def agg(rs):
+                if not rs: return None
+                ys = [r['y'] for r in rs]; ps = [r['p5'] for r in rs]
+                return dict(n=len(rs), brier=m.brier(ps, ys), ll=m.logloss(ps, ys),
+                            tot_mae=sum(abs(r['tot5'] - r['act_total']) for r in rs) / len(rs),
+                            shot_mae=sum(abs(r['sh5'] - r['act_sh'][0]) + abs(r['sa5'] - r['act_sh'][1]) for r in rs) / (2 * len(rs)))
+            out['rows'][name] = dict(all=agg(rr), after=agg([r for r in rr if r['date'] > m.REFIT['date']]))
+        return out
+    except Exception as e:
+        return dict(error=str(e))
 
 
 def player_calibration():

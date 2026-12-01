@@ -3,11 +3,11 @@ nhl_v5.py          ratings (xG/shot Elo), projection, calibration, replay
 project_day.py     project a slate + append to data/predictions_log.json (edit slate/goalies at bottom)
 build_dashboard.py rebuild dashboard.json; template.html -> ../nhl_simulator.html
 data/              games_log.json, predictions_log.json, market_log.json, priors, early aggregates, players_base
-Parameters are frozen until the 2026-11-23 refit.
+Refit done 2026-11-30 (KS 0.09 -> 0.04; old values in PARAMS_V5_0). Parameters frozen again.
 
 Daily routine (manual, no scheduled tasks): the user says 'run reports' -> morning pass (feed, Daily Faceoff goalies + lineups, Kalshi + feed prices -> slate.json/lineups.json/market_log.json, run_slate.py ONCE, publish). The user says games are done -> grade pass (finals + shots -> grade_day.py, player_results.json, run_slate.py --grade, publish).
 Never run run_slate.py without --grade twice in a row: each run logs a prediction pass.
-Rules: never edit PARAMS before 2026-11-23. Never mark a goalie confirmed unless the source says so.
+Rules: never edit PARAMS outside a planned refit. Never mark a goalie confirmed unless the source says so.
 
 PLAYER BASE REFRESH (Oct 21): data/players_base.json was refreshed for 25 teams from Hockey-Reference team pages (2026-27 stats through ~Oct 20-21; 2025-26 totals kept from the NHL source where a player was already in the base). 69 players added from their team 2025-26 pages. Raw source: data/hr_stats_2026-10-21.txt. Teams not refreshed (still Oct 14): CBJ, MTL, WSH, TBL, COL, CHI, PHI.
 
